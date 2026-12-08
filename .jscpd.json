@@ -1,0 +1,8 @@
+{
+  "path": ["src", "plugins"],
+  "format": ["typescript", "vue"],
+  "minTokens": 50,
+  "ignore": ["**/*.test.ts", "**/dist/**", "**/wireframes/**"],
+  "reporters": ["console"],
+  "threshold": 1
+}
