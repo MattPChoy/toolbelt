@@ -308,3 +308,14 @@ describe('identity', () => {
     expect(tokenId(tok)).not.toBe(tokenId(OTHER))
   })
 })
+
+describe('millisecond timestamps', () => {
+  it('reads ms NumericDates the same as seconds', async () => {
+    const { describeTimes, expiryStatus, toEpochSeconds } = await import('./claims')
+    expect(toEpochSeconds(1796770805000)).toBe(1796770805)
+    expect(toEpochSeconds(-5)).toBeUndefined()
+    const now = 1796770805000 - 60_000
+    expect(describeTimes({ nbf: 1796770805000 }, now).nbf?.human).toBe('Tue 8 Dec 2026, 23:00 UTC')
+    expect(expiryStatus({ nbf: 1765180800000, exp: 1796770805000 }, now).state).toBe('valid')
+  })
+})

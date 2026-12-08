@@ -29,8 +29,17 @@ export function formatUtc(seconds: number): string {
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`
 }
 
-function isTime(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && Math.abs(v * 1000) <= 8.64e15
+const MAX_SECONDS = 253402300799 // 9999-12-31T23:59:59Z
+
+/**
+ * Read a NumericDate claim as epoch seconds. Values above 1e12 are treated as
+ * milliseconds (a common issuer mistake). Returns undefined for anything that
+ * isn't a plausible date.
+ */
+export function toEpochSeconds(v: unknown): number | undefined {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return undefined
+  const sec = Math.floor(Math.abs(v) > 1e12 ? v / 1000 : v)
+  return sec < 0 || sec > MAX_SECONDS ? undefined : sec
 }
 
 /** Compact duration: `<1m`, `14m`, `2h`, `2d`. */
@@ -67,10 +76,11 @@ export function describeTimes(
 ): TimeDescription {
   const out: TimeDescription = {}
   for (const key of ['iat', 'nbf', 'exp'] as const) {
-    const v = payload[key]
-    if (!isTime(v)) continue
+    const raw = payload[key]
+    const v = toEpochSeconds(raw)
+    if (v === undefined || typeof raw !== 'number') continue
     out[key] = {
-      raw: v,
+      raw,
       iso: new Date(v * 1000).toISOString(),
       human: formatUtc(v),
       relative: relativeTime(v, now),
@@ -84,11 +94,12 @@ export function expiryStatus(
   payload: Record<string, unknown>,
   now: number = Date.now(),
 ): ExpiryStatus {
-  const { nbf, exp } = payload
-  if (isTime(nbf) && nbf * 1000 > now) {
+  const nbf = toEpochSeconds(payload.nbf)
+  const exp = toEpochSeconds(payload.exp)
+  if (nbf !== undefined && nbf * 1000 > now) {
     return { state: 'not-yet-valid', label: `not valid until ${formatUtc(nbf)}` }
   }
-  if (!isTime(exp)) return { state: 'no-exp', label: 'no expiry' }
+  if (exp === undefined) return { state: 'no-exp', label: 'no expiry' }
   const diff = exp * 1000 - now
   if (diff > 0) return { state: 'valid', label: `expires in ${compactDuration(diff)}` }
   const d = compactDuration(diff)
