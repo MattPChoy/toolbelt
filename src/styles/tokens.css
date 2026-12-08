@@ -35,6 +35,7 @@
   --radius-pill: 999px;
   --radius-round: 50%;
   --radius-window: 16px;
+  --radius-window-win: 8px;
 
   /* Type */
   --font-2xs: 10px;
@@ -129,6 +130,8 @@
   --glass-highlight: rgba(255, 255, 255, 0.16);
   --glass-rim: rgba(255, 255, 255, 0.09);
   --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --glass-bg-win: rgba(22, 23, 27, 0.6);
+  --glass-bg-menu-win: rgba(26, 27, 32, 0.7);
   --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 38%);
   --glass-edge: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-rim);
 
@@ -153,4 +156,20 @@ html.noblur {
     --glass-bg-menu: var(--raised);
     --glass-sheen: linear-gradient(transparent, transparent);
   }
+}
+
+/* Windows: the OS rounds the window, draws its shadow and paints acrylic. The
+   surface fills the window exactly with a light tint so the acrylic shows. */
+html.platform-windows {
+  --radius-window: var(--radius-window-win);
+  --radius-xl: var(--radius-window-win);
+  --glass-shadow: 0 0 0 transparent;
+  --glass-bg: var(--glass-bg-win);
+  --glass-bg-menu: var(--glass-bg-menu-win);
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+}
+
+html.platform-windows .host.web {
+  padding-top: 0;
 }
