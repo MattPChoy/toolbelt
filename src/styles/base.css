@@ -1,0 +1,283 @@
+/* Toolbelt base styles. Uses tokens only; reusable by plugin views. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+body {
+  color: var(--text-1);
+  font: var(--font-md) / 1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+html.wallpaper {
+  min-height: 100%;
+  background: var(--wallpaper) fixed;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Liquid glass surface: translucent tint, blur, specular top edge, rim, sheen. */
+.glass {
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
+.glass-menu {
+  background: var(--glass-sheen), var(--glass-bg-menu);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
+/* Nested layers are fills only: no extra blur. */
+.glass-fill {
+  background: var(--glass-fill);
+  box-shadow: inset 0 1px 0 var(--white-a05);
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-2);
+  height: var(--space-2);
+  padding: 0 var(--space-0_5);
+  border-radius: var(--radius-sm);
+  background: var(--glass-fill-hover);
+  border: 1px solid var(--border-strong);
+  font: 500 var(--font-xs) / 1 var(--mono);
+  color: var(--text-2);
+}
+
+.kg {
+  display: inline-flex;
+  gap: var(--space-0_5);
+  align-items: center;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--space-3);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-round);
+  background: currentcolor;
+}
+
+.p-g {
+  background: var(--ok-a12);
+  color: var(--tone-ok);
+}
+
+.p-r {
+  background: var(--danger-a12);
+  color: var(--tone-danger);
+}
+
+.p-a {
+  background: var(--warn-a12);
+  color: var(--tone-warn);
+}
+
+.p-n {
+  background: var(--white-a06);
+  color: var(--text-2);
+}
+
+.p-i {
+  background: var(--accent-a16);
+  color: var(--text-accent);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-round);
+  flex: none;
+  background: var(--text-3);
+}
+
+.dot.g {
+  background: var(--tone-ok);
+}
+
+.dot.r {
+  background: var(--tone-danger);
+}
+
+.dot.a {
+  background: var(--tone-warn);
+}
+
+.card {
+  background: var(--glass-fill);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 var(--white-a05);
+}
+
+.btn {
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--glass-fill-hover);
+  border: 1px solid var(--border-strong);
+  color: var(--text-1);
+  font: 500 var(--font-sm) / 1 var(--sans);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+  transition:
+    background var(--ease),
+    color var(--ease),
+    border-color var(--ease);
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--white-a10);
+}
+
+.btn.pri {
+  background: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.btn.pri:hover {
+  background: var(--accent-hover);
+}
+
+.btn.dng {
+  color: var(--tone-danger);
+  background: var(--danger-a08);
+  border-color: var(--danger-a28);
+}
+
+.btn.gh {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.btn.gh:hover {
+  background: var(--white-a08);
+  color: var(--text-1);
+}
+
+.btn.sm {
+  height: var(--size-control-sm);
+  padding: 0 var(--space-1);
+}
+
+.btn:focus-visible,
+.input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.input {
+  height: var(--size-control);
+  border-radius: var(--radius-md);
+  background: var(--black-a40);
+  border: 1px solid var(--border-strong);
+  padding: 0 var(--space-1);
+  color: var(--text-1);
+  font: inherit;
+  transition:
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+
+.input:hover {
+  border-color: var(--border-hover);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--text-1);
+  font-size: var(--font-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Square monogram tile (tool icon). Size via --tile-size. */
+.tile {
+  width: var(--tile-size, var(--size-control));
+  height: var(--tile-size, var(--size-control));
+  border-radius: var(--radius-md);
+  background: var(--glass-fill-hover);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 var(--font-xs) / 1 var(--mono);
+  color: var(--text-2);
+  flex: none;
+}
+
+.tile.sm {
+  --tile-size: var(--size-control-sm);
+  border-radius: var(--radius-sm);
+}

@@ -1,0 +1,156 @@
+/*
+ * Toolbelt design tokens. The only place raw colours, lengths and effects live.
+ * 8px grid: spacing 4 / 8 / 16 / 24 / 32 / 40 / 48; heights are multiples of 8.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Spacing */
+  --space-0_5: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+
+  /* Control and layout sizes */
+  --size-row: 32px;
+  --size-row-lg: 40px;
+  --size-control: 32px;
+  --size-control-sm: 24px;
+  --size-titlebar: 40px;
+  --size-bar-input: 64px;
+  --size-sidebar: 240px;
+  --size-bar-width: 680px;
+  --size-tool-width: 1000px;
+  --size-tool-height: 704px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --radius-window: 16px;
+
+  /* Type */
+  --font-2xs: 10px;
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-lg: 14px;
+  --font-xl: 16px;
+  --font-2xl: 18px;
+  --font-3xl: 22px;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --ease: 120ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Solid surfaces (fallbacks, also used when transparency is off) */
+  --bg: #0f1011;
+  --panel: #151618;
+  --raised: #1c1d20;
+  --hover: #232428;
+  --surface-solid: rgb(22, 23, 26);
+  --identicon-bg: #0b0c0d;
+
+  /* Text */
+  --text-1: #f2f2f4;
+  --text-2: #b4b5bb;
+  --text-3: #8b8c93;
+  --text-accent: #b4bbf5;
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.2);
+
+  /* Accent and tones */
+  --accent: #5e6ad2;
+  --accent-hover: #6e7ae0;
+  --tone-ok: #4cb782;
+  --tone-warn: #f2c94c;
+  --tone-danger: #eb5757;
+  --accent-a07: rgba(94, 106, 210, 0.07);
+  --accent-a12: rgba(94, 106, 210, 0.12);
+  --accent-a16: rgba(94, 106, 210, 0.16);
+  --accent-a22: rgba(94, 106, 210, 0.22);
+  --accent-a24: rgba(94, 106, 210, 0.24);
+  --accent-a28: rgba(94, 106, 210, 0.28);
+  --accent-a32: rgba(94, 106, 210, 0.32);
+  --accent-a45: rgba(94, 106, 210, 0.45);
+  --accent-a50: rgba(94, 106, 210, 0.5);
+  --ok-a12: rgba(76, 183, 130, 0.12);
+  --warn-a12: rgba(242, 201, 76, 0.12);
+  --danger-a07: rgba(235, 87, 87, 0.07);
+  --danger-a08: rgba(235, 87, 87, 0.08);
+  --danger-a11: rgba(235, 87, 87, 0.11);
+  --danger-a12: rgba(235, 87, 87, 0.12);
+  --danger-a16: rgba(235, 87, 87, 0.16);
+  --danger-a28: rgba(235, 87, 87, 0.28);
+  --danger-a50: rgba(235, 87, 87, 0.5);
+  --white-a04: rgba(255, 255, 255, 0.04);
+  --white-a05: rgba(255, 255, 255, 0.05);
+  --white-a06: rgba(255, 255, 255, 0.06);
+  --white-a08: rgba(255, 255, 255, 0.08);
+  --white-a10: rgba(255, 255, 255, 0.1);
+  --black-a40: rgba(0, 0, 0, 0.4);
+  --black-a55: rgba(0, 0, 0, 0.55);
+  --black-a60: rgba(0, 0, 0, 0.6);
+  --focus-ring: rgba(94, 106, 210, 0.28);
+
+  /* Token segments and JSON syntax */
+  --seg-header: #f2777a;
+  --seg-payload: #c792ea;
+  --seg-signature: #6fc3df;
+  --syntax-key: #9da7f5;
+  --syntax-string: #8fd6a8;
+  --syntax-number: #e9b872;
+  --syntax-bool: #c792ea;
+
+  /* Identicon palette */
+  --identicon-0: rgba(110, 122, 224, 0.68);
+  --identicon-1: rgba(76, 183, 130, 0.62);
+  --identicon-2: rgba(242, 201, 76, 0.5);
+  --identicon-3: rgba(242, 119, 122, 0.55);
+  --identicon-4: rgba(199, 146, 234, 0.62);
+  --identicon-5: rgba(111, 195, 223, 0.6);
+
+  /* Liquid glass */
+  --glass-blur: 28px;
+  --glass-saturate: 160%;
+  --glass-bg: rgba(22, 23, 27, 0.7);
+  --glass-bg-menu: rgba(26, 27, 32, 0.78);
+  --glass-fill: rgba(255, 255, 255, 0.04);
+  --glass-fill-hover: rgba(255, 255, 255, 0.07);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
+  --glass-rim: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 38%);
+  --glass-edge: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-rim);
+
+  /* Dev wallpaper (?wallpaper) used to judge legibility over bright content */
+  --wallpaper: linear-gradient(135deg, #fbe8a6 0%, #f4a6c0 45%, #9ad0f5 100%);
+}
+
+/* Solid surfaces: dev ?noblur and the OS reduced-transparency preference */
+html.noblur {
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-bg: var(--surface-solid);
+  --glass-bg-menu: var(--raised);
+  --glass-sheen: linear-gradient(transparent, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+    --glass-bg: var(--surface-solid);
+    --glass-bg-menu: var(--raised);
+    --glass-sheen: linear-gradient(transparent, transparent);
+  }
+}
