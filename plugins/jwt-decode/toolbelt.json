@@ -1,0 +1,9 @@
+{
+  "id": "jwt-decode",
+  "name": "JWT Decode",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "description": "Decode, inspect and verify JSON Web Tokens.",
+  "icon": "JW",
+  "permissions": ["clipboard", "storage"]
+}
