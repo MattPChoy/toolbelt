@@ -1,28 +1,81 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { expiryStatus, formatUtc, relativeTime, toEpochSeconds } from '../core'
 
-const props = defineProps<{ title: string; swatch: string; value: unknown; copyLabel: string }>()
+const props = defineProps<{
+  title: string
+  swatch: string
+  value: unknown
+  copyLabel: string
+  /** Show ISO-date pills next to top-level exp/nbf/iat/auth_time numbers. */
+  datePills?: boolean
+}>()
 const emit = defineEmits<{ (e: 'copy', text: string): void }>()
 
-type Kind = 'k' | 's' | 'n' | 'b' | 'x'
+type Kind = 'k' | 's' | 'n' | 'b' | 'x' | 'p'
+interface Seg {
+  k: Kind
+  t: string
+  tone?: 'ok' | 'bad'
+  tip?: string
+}
+const DATE_KEYS = new Set(['exp', 'nbf', 'iat', 'auth_time'])
+function pillFor(key: string, raw: number): Seg | undefined {
+  const sec = toEpochSeconds(raw)
+  if (sec === undefined) return undefined
+  const iso = new Date(sec * 1000).toISOString().replace('.000Z', 'Z')
+  const now = Date.now()
+  const tone =
+    key === 'exp' ? (expiryStatus({ exp: sec }, now).state === 'expired' ? 'bad' : 'ok') : undefined
+  return { k: 'p', t: iso, tone, tip: `${formatUtc(sec)} (${relativeTime(sec, now)})` }
+}
 const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g
 
 const text = computed(() => JSON.stringify(props.value, null, 2) ?? '')
 const segs = computed(() => {
-  const out: { k: Kind; t: string }[] = []
+  const out: Seg[] = []
   const s = text.value
   let last = 0
+  let pending: Seg | undefined
+  let topKey = false
+  let keyName = ''
+  let continue_ = false
+  // Text between tokens: a pending pill goes after the trailing comma.
+  const pushGap = (g: string) => {
+    if (pending && g.startsWith(',')) {
+      out.push({ k: 'x', t: ',' })
+      flush()
+      if (g.length > 1) out.push({ k: 'x', t: g.slice(1) })
+    } else {
+      flush()
+      out.push({ k: 'x', t: g })
+    }
+  }
+  const flush = () => {
+    if (pending) out.push(pending)
+    pending = undefined
+  }
   for (const m of s.matchAll(TOKEN)) {
     const i = m.index ?? 0
-    if (i > last) out.push({ k: 'x', t: s.slice(last, i) })
+    if (i > last) pushGap(s.slice(last, i))
     if (m[1] !== undefined) {
       if (m[2] !== undefined) {
         out.push({ k: 'k', t: m[1] }, { k: 'x', t: m[2] })
+        topKey = props.datePills === true && s.slice(i - 3, i) === '\n  '
+        keyName = topKey ? (m[1].slice(1, -1) as string) : ''
+        continue_ = true
       } else out.push({ k: 's', t: m[1] })
-    } else out.push({ k: /^-?\d/.test(m[0]) ? 'n' : 'b', t: m[0] })
+    } else {
+      const isNum = /^-?\d/.test(m[0])
+      out.push({ k: isNum ? 'n' : 'b', t: m[0] })
+      if (isNum && topKey && DATE_KEYS.has(keyName)) pending = pillFor(keyName, Number(m[0]))
+    }
+    if (!continue_) topKey = false
+    continue_ = false
     last = i + m[0].length
   }
-  if (last < s.length) out.push({ k: 'x', t: s.slice(last) })
+  if (last < s.length) pushGap(s.slice(last))
+  flush()
   return out
 })
 
@@ -66,7 +119,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </div>
     <pre
       class="json"
-    ><template v-for="(s, i) in segs" :key="i"><span :class="'j' + s.k">{{ s.t }}</span></template></pre>
+    ><template v-for="(s, i) in segs" :key="i"><span v-if="s.k === 'p'" class="dp" :class="s.tone" :title="s.tip">{{ s.t }}</span><span v-else :class="'j' + s.k">{{ s.t }}</span></template></pre>
   </div>
 </template>
 
@@ -114,6 +167,26 @@ onBeforeUnmount(() => clearTimeout(timer))
   white-space: pre;
   overflow-x: auto;
   user-select: text;
+}
+.dp {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--white-a06);
+  color: var(--text-3);
+  font-size: var(--font-2xs);
+  line-height: 1.4;
+  white-space: pre;
+  user-select: none;
+}
+.dp.ok {
+  background: var(--ok-a12);
+  color: var(--tone-ok);
+}
+.dp.bad {
+  background: var(--danger-a12);
+  color: var(--tone-danger);
 }
 .jk {
   color: var(--syntax-key);

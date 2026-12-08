@@ -804,6 +804,7 @@ onBeforeUnmount(() => {
             title="Payload"
             swatch="var(--seg-payload)"
             :value="decoded.payload"
+            date-pills
             copy-label="Copy payload"
             @copy="copy($event, 'Copied payload')"
           />

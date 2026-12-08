@@ -142,3 +142,45 @@ describe('keyboard', () => {
     w.unmount()
   })
 })
+
+describe('ISO date pills', () => {
+  const payload = { sub: 'u', exp: 1796770805, iat: 1796767205, count: 1796770805 }
+  const payloadCard = (w: Awaited<ReturnType<typeof mountView>>['w']) => w.findAll('.jc')[1]!
+
+  it('renders the ISO date next to exp', async () => {
+    const { w } = await mountView({ token: mk(payload) })
+    const pills = payloadCard(w).findAll('.dp')
+    expect(pills.map((p) => p.text())).toEqual(['2026-12-08T23:00:05Z', '2026-12-08T22:00:05Z'])
+    expect(pills[0]!.attributes('title')).toContain('UTC')
+    expect(payloadCard(w).find('pre').text()).toContain('"exp": 1796770805,2026-12-08T23:00:05Z')
+    w.unmount()
+  })
+  it('adds no pill on non-date keys or the header card', async () => {
+    const { w } = await mountView({
+      token: mk({ sub: 'u', count: 1796770805, nested: { exp: 1796770805 } }),
+    })
+    expect(w.findAll('.dp')).toHaveLength(0)
+    w.unmount()
+  })
+  it('copy writes the exact JSON without pill text', async () => {
+    const h = host()
+    const write = vi.fn(async () => {})
+    h.clipboard.writeText = write
+    const { w } = await mountView({ token: mk(payload) }, h)
+    await payloadCard(w).find('button[aria-label="Copy payload"]').trigger('click')
+    await settle()
+    expect(write).toHaveBeenCalledWith(JSON.stringify(payload, null, 2))
+    expect(write.mock.calls[0]).not.toContain('2026-12-08')
+    w.unmount()
+  })
+  it('converts millisecond values', async () => {
+    const { w } = await mountView({ token: mk({ exp: 1796770805000 }) })
+    expect(payloadCard(w).find('.dp').text()).toBe('2026-12-08T23:00:05Z')
+    w.unmount()
+  })
+  it('shows no pill for absurd values', async () => {
+    const { w } = await mountView({ token: mk({ exp: 1e20 }) })
+    expect(w.findAll('.dp')).toHaveLength(0)
+    w.unmount()
+  })
+})
