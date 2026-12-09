@@ -1,10 +1,12 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_store::StoreExt;
 
 /// Ignore blur events this long after a summon (ms).
 const BLUR_GUARD_MS: u64 = 150;
@@ -18,6 +20,33 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+/// Enable autostart once, on first run. The flag is persisted so that a user
+/// who later disables it is never opted back in.
+fn init_autostart(app: &AppHandle) {
+    let store = match app.store("settings.json") {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("toolbelt: failed to open settings store: {e}");
+            return;
+        }
+    };
+    let done = store
+        .get("autostartInitialized")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if done {
+        return;
+    }
+    if let Err(e) = app.autolaunch().enable() {
+        eprintln!("toolbelt: failed to enable autostart: {e}");
+        return;
+    }
+    store.set("autostartInitialized", serde_json::json!(true));
+    if let Err(e) = store.save() {
+        eprintln!("toolbelt: failed to save settings store: {e}");
+    }
 }
 
 fn summon(app: &AppHandle) {
@@ -54,6 +83,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, sc, event| {
@@ -82,14 +112,32 @@ pub fn run() {
                 eprintln!("toolbelt: failed to register Alt+Space: {e}");
             }
 
+            init_autostart(app.handle());
+
             let open = MenuItemBuilder::with_id("open", "Open Toolbelt").build(app)?;
+            let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
+            let autostart = CheckMenuItemBuilder::with_id("autostart", "Start at login")
+                .checked(autostart_enabled)
+                .build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-            let menu = MenuBuilder::new(app).items(&[&open, &quit]).build()?;
+            let menu = MenuBuilder::new(app).items(&[&open, &autostart, &quit]).build()?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("Toolbelt")
-                .on_menu_event(|app, event| match event.id().as_ref() {
+                .on_menu_event(move |app, event| match event.id().as_ref() {
                     "open" => summon(app),
+                    "autostart" => {
+                        let manager = app.autolaunch();
+                        let result = if manager.is_enabled().unwrap_or(false) {
+                            manager.disable()
+                        } else {
+                            manager.enable()
+                        };
+                        if let Err(e) = result {
+                            eprintln!("toolbelt: failed to toggle autostart: {e}");
+                        }
+                        let _ = autostart.set_checked(manager.is_enabled().unwrap_or(false));
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 });
