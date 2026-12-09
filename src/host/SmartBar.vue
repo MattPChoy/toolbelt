@@ -205,8 +205,9 @@ defineExpose({ reset, focus, refreshSuggestions })
 
 <template>
   <div ref="root" class="sb glass">
-    <div class="sbi">
+    <div class="sbi" data-tauri-drag-region>
       <svg
+        data-tauri-drag-region
         viewBox="0 0 20 20"
         fill="none"
         stroke="currentColor"
@@ -297,7 +298,7 @@ defineExpose({ reset, focus, refreshSuggestions })
       </div>
     </div>
 
-    <div v-if="rows.length" class="sbh">
+    <div v-if="rows.length" class="sbh" data-tauri-drag-region>
       <span><b>↵</b>Open</span><span><b>⇥</b>Next</span><span><b>Esc</b>Hide</span>
     </div>
   </div>

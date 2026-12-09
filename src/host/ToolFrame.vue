@@ -36,14 +36,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 <template>
   <div class="tf glass">
-    <header class="tb">
-      <span class="crumb">
+    <header class="tb" data-tauri-drag-region>
+      <span class="crumb" data-tauri-drag-region>
         <button class="btn gh sm" type="button" @click="emit('back')">
           ← Toolbelt <kbd>Esc</kbd>
         </button>
-        <span class="sep">/</span>
-        <span class="tile sm">{{ icon }}</span>
-        <span class="nm">{{ plugin.manifest.name }}</span>
+        <span class="sep" data-tauri-drag-region>/</span>
+        <span class="tile sm" data-tauri-drag-region>{{ icon }}</span>
+        <span class="nm" data-tauri-drag-region>{{ plugin.manifest.name }}</span>
       </span>
     </header>
     <main class="body">

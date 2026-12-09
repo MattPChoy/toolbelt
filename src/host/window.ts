@@ -3,12 +3,15 @@ import { inTauri } from './hostApi'
 const BAR_W = 680
 const TOOL_W = 1000
 const TOOL_H = 704
+const TOOL_MIN_W = 720
+const TOOL_MIN_H = 480
 const TOP_FRACTION = 0.22
 
 type Mode = 'bar' | 'tool'
 let mode: Mode = 'bar'
 let barEl: HTMLElement | null = null
 let lastHeight = 0
+let toolSize = { w: TOOL_W, h: TOOL_H }
 let chain: Promise<unknown> = Promise.resolve()
 
 /** Serialise window operations so resize/position calls never interleave. */
@@ -47,6 +50,7 @@ export function observeBar(el: HTMLElement): () => void {
 }
 
 export function enterBarMode(): Promise<void> {
+  const wasTool = mode === 'tool'
   mode = 'bar'
   if (!inTauri()) return Promise.resolve()
   return enqueue(async () => {
@@ -55,6 +59,12 @@ export function enterBarMode(): Promise<void> {
     const { LogicalPosition } = await import('@tauri-apps/api/dpi')
     const { currentMonitor } = await import('@tauri-apps/api/window')
     const win = await tauriWin()
+    if (wasTool) {
+      const [inner, scale] = await Promise.all([win.innerSize(), win.scaleFactor()])
+      toolSize = { w: Math.round(inner.width / scale), h: Math.round(inner.height / scale) }
+    }
+    await win.setResizable(false)
+    await win.setMinSize(null)
     await sizeBar(h)
     const mon = await currentMonitor()
     if (!mon) return
@@ -71,7 +81,9 @@ export function enterToolMode(): Promise<void> {
   return enqueue(async () => {
     const { LogicalSize } = await import('@tauri-apps/api/dpi')
     const win = await tauriWin()
-    await win.setSize(new LogicalSize(TOOL_W, TOOL_H))
+    await win.setResizable(true)
+    await win.setMinSize(new LogicalSize(TOOL_MIN_W, TOOL_MIN_H))
+    await win.setSize(new LogicalSize(toolSize.w, toolSize.h))
     await win.center()
   })
 }
