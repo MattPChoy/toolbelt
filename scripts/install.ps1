@@ -17,7 +17,9 @@ Get-Process -Name 'Toolbelt', 'toolbelt' -ErrorAction SilentlyContinue | Stop-Pr
 
 Write-Host 'Installing...'
 $proc = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
-Remove-Item $setup -Force -ErrorAction SilentlyContinue
+# .NET delete, not Remove-Item: PowerShell's path provider chokes on 8.3 short
+# TEMP paths like C:\Users\MATT~1.CHO\... and throws even with SilentlyContinue.
+try { [System.IO.File]::Delete($setup) } catch { }
 if ($proc.ExitCode -ne 0) { throw "Installer failed with exit code $($proc.ExitCode)" }
 
 $dir = Join-Path $env:LOCALAPPDATA 'Toolbelt'
