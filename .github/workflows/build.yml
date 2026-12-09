@@ -11,7 +11,7 @@ jobs:
     name: Quality checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check
@@ -25,7 +25,7 @@ jobs:
     env:
       VERSION: 0.1.${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -45,14 +45,14 @@ jobs:
           Copy-Item src-tauri/target/release/bundle/msi/*.msi out/
           Copy-Item (Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe) out/Toolbelt-setup.exe
           Copy-Item scripts/install.ps1 out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: toolbelt-windows
           path: out/*
           if-no-files-found: error
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}
           name: Toolbelt ${{ env.VERSION }}
