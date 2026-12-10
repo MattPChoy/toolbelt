@@ -57,19 +57,33 @@ function tile(r: Row) {
   return r.plugin.manifest.icon ?? r.plugin.manifest.name.slice(0, 2).toUpperCase()
 }
 
-async function runDetect(text: string, source: InputSource) {
+/** Minimum score for a pasted match to open its tool without Enter. */
+const AUTO_OPEN_MIN_SCORE = 0.6
+
+/** Resolves with the fresh results, or null when the run was superseded. */
+async function runDetect(text: string, source: InputSource): Promise<RankedMatch[] | null> {
   const my = ++seq
   if (!text.trim()) {
     results.value = []
     settled.value = true
-    return
+    return []
   }
   settled.value = false
   const res = await detectAll(text, { source }, props.hostFor)
-  if (my !== seq) return
+  if (my !== seq) return null
   results.value = res
   settled.value = true
   selected.value = 0
+  return res
+}
+
+// Only a real paste may open a tool by itself, and only when the answer is
+// unambiguous: exactly one match, and it opens a tool. A copy action would
+// write the clipboard and hide the window unasked, so it never auto-runs.
+function autoOpen(res: RankedMatch[] | null) {
+  const only = res?.length === 1 ? res[0] : undefined
+  if (!only || only.match.action.type !== 'open' || only.match.score < AUTO_OPEN_MIN_SCORE) return
+  void activate({ ...only, key: 'r0' })
 }
 
 function onInput() {
@@ -77,13 +91,16 @@ function onInput() {
   const source = nextSource
   nextSource = 'typed'
   selected.value = 0
-  if (source === 'paste') void runDetect(query.value, 'paste')
+  if (source === 'paste') void runDetect(query.value, 'paste').then(autoOpen)
   else timer = setTimeout(() => void runDetect(query.value, 'typed'), 60)
   if (!query.value.trim()) void runDetect('', 'typed')
 }
 
 function onPaste() {
   nextSource = 'paste'
+  // A paste that inserts nothing (an image, say) fires no input event, so
+  // drop the flag before a later keystroke can be mistaken for a paste.
+  setTimeout(() => (nextSource = 'typed'))
 }
 
 async function refreshSuggestions() {
