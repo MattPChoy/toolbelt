@@ -28,7 +28,7 @@ $exe = Get-ChildItem -Path $dir -Filter '*.exe' -ErrorAction SilentlyContinue |
 
 if ($exe) {
   Start-Process -FilePath $exe.FullName
-  Write-Host 'Toolbelt is running. Press Alt+Space to open it.' -ForegroundColor Green
+  Write-Host 'Toolbelt is running. Press Ctrl+Space to open it.' -ForegroundColor Green
 } else {
-  Write-Host 'Installed. Open Toolbelt from the Start menu, then press Alt+Space.' -ForegroundColor Green
+  Write-Host 'Installed. Open Toolbelt from the Start menu, then press Ctrl+Space.' -ForegroundColor Green
 }

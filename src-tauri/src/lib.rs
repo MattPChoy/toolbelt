@@ -3,10 +3,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_store::StoreExt;
+
+mod hotkey;
 
 /// Ignore blur events this long after a summon (ms).
 const BLUR_GUARD_MS: u64 = 150;
@@ -25,7 +27,7 @@ fn now_ms() -> u64 {
 /// Enable autostart once, on first run. The flag is persisted so that a user
 /// who later disables it is never opted back in.
 fn init_autostart(app: &AppHandle) {
-    let store = match app.store("settings.json") {
+    let store = match app.store(hotkey::STORE) {
         Ok(s) => s,
         Err(e) => {
             eprintln!("toolbelt: failed to open settings store: {e}");
@@ -49,14 +51,27 @@ fn init_autostart(app: &AppHandle) {
     }
 }
 
-fn summon(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
-        return;
-    };
+/// Show and focus the main window.
+fn show(app: &AppHandle) -> Option<WebviewWindow> {
+    let window = app.get_webview_window("main")?;
     app.state::<LastSummon>().0.store(now_ms(), Ordering::SeqCst);
     let _ = window.show();
     let _ = window.set_focus();
-    let _ = window.emit("toolbelt://summon", ());
+    Some(window)
+}
+
+fn summon(app: &AppHandle) {
+    if let Some(window) = show(app) {
+        let _ = window.emit("toolbelt://summon", ());
+    }
+}
+
+/// Show the window on the settings page (tray). Emits only the settings event
+/// so the summon handler does not race it back to the bar.
+fn open_settings(app: &AppHandle) {
+    if let Some(window) = show(app) {
+        let _ = window.emit("toolbelt://settings", ());
+    }
 }
 
 fn toggle(app: &AppHandle) {
@@ -74,10 +89,9 @@ fn toggle(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let shortcut = Shortcut::new(Some(Modifiers::ALT), Code::Space);
-
     tauri::Builder::default()
         .manage(LastSummon::default())
+        .manage(hotkey::Hotkey::default())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             summon(app);
         }))
@@ -86,31 +100,39 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, sc, event| {
-                    if *sc == shortcut && event.state() == ShortcutState::Pressed {
+                // Only one shortcut is ever registered, so any press is ours.
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
                         toggle(app);
                     }
                 })
                 .build(),
         )
+        .invoke_handler(tauri::generate_handler![
+            hotkey::get_shortcut,
+            hotkey::set_shortcut,
+            hotkey::suspend_shortcut,
+            hotkey::resume_shortcut,
+        ])
         .on_window_event(|window, event| {
             if let WindowEvent::Focused(false) = event {
                 if window.label() != "main" {
                     return;
                 }
+                // Safety net: never leave the hotkey suspended once the
+                // settings page is out of sight.
+                let _ = hotkey::resume(window.app_handle());
                 let last = window.app_handle().state::<LastSummon>().0.load(Ordering::SeqCst);
                 if now_ms().saturating_sub(last) >= BLUR_GUARD_MS {
                     let _ = window.hide();
                 }
             }
         })
-        .setup(move |app| {
+        .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            if let Err(e) = app.global_shortcut().register(shortcut) {
-                eprintln!("toolbelt: failed to register Alt+Space: {e}");
-            }
+            hotkey::init(app.handle());
 
             init_autostart(app.handle());
 
@@ -119,13 +141,17 @@ pub fn run() {
             let autostart = CheckMenuItemBuilder::with_id("autostart", "Start at login")
                 .checked(autostart_enabled)
                 .build(app)?;
+            let settings = MenuItemBuilder::with_id("settings", "Settings…").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-            let menu = MenuBuilder::new(app).items(&[&open, &autostart, &quit]).build()?;
+            let menu = MenuBuilder::new(app)
+                .items(&[&open, &settings, &autostart, &quit])
+                .build()?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("Toolbelt")
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "open" => summon(app),
+                    "settings" => open_settings(app),
                     "autostart" => {
                         let manager = app.autolaunch();
                         let result = if manager.is_enabled().unwrap_or(false) {
