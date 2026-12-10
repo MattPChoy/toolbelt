@@ -150,10 +150,7 @@ function onKey(e: KeyboardEvent) {
       break
     case 'Escape':
       e.preventDefault()
-      if (query.value) {
-        reset()
-        void refreshSuggestions()
-      } else emit('hide')
+      emit('hide')
       break
     default:
       if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) {

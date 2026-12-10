@@ -35,19 +35,25 @@ function showToast(message: string) {
   toastTimer = setTimeout(() => (toast.value = null), 1600)
 }
 
+/** Show a clean bar: the tool is dropped, the query cleared, suggestions refreshed. */
 async function goBar() {
   mode.value = 'bar'
   active.value = null
+  bar.value?.reset()
   await nextTick()
   await enterBarMode()
   bar.value?.focus()
+  await bar.value?.refreshSuggestions()
 }
 
 async function hide() {
   await hideWindow()
+  // Leave the (hidden) window bar-sized so the next summon does not flash a tool frame.
   bar.value?.reset()
   mode.value = 'bar'
   active.value = null
+  await nextTick()
+  await enterBarMode()
 }
 
 async function openTool(plugin: ToolbeltPlugin, data: unknown) {
@@ -57,16 +63,9 @@ async function openTool(plugin: ToolbeltPlugin, data: unknown) {
   await enterToolMode()
 }
 
-async function summon() {
-  await goBar()
-  bar.value?.reset()
-  bar.value?.focus()
-  await bar.value?.refreshSuggestions()
-}
-
 onMounted(async () => {
   await enterBarMode()
-  stopSummon = await onSummon(() => void summon())
+  stopSummon = await onSummon(() => void goBar())
 })
 onBeforeUnmount(() => stopSummon?.())
 </script>
@@ -88,6 +87,7 @@ onBeforeUnmount(() => stopSummon?.())
       :payload="payload"
       :toast="toast"
       @back="goBar"
+      @hide="hide"
     />
   </div>
 </template>

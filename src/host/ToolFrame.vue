@@ -8,7 +8,7 @@ const props = defineProps<{
   payload?: unknown
   toast: string | null
 }>()
-const emit = defineEmits<{ (e: 'back'): void }>()
+const emit = defineEmits<{ (e: 'back'): void; (e: 'hide'): void }>()
 
 const icon = computed(
   () => props.plugin.manifest.icon ?? props.plugin.manifest.name.slice(0, 2).toUpperCase(),
@@ -23,12 +23,23 @@ const View = computed(() => {
   })
 })
 
-// Views handle Esc themselves via stopPropagation / preventDefault.
+function isEditable(el: Element | null): boolean {
+  return (
+    el instanceof HTMLElement &&
+    (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+  )
+}
+
+// Views handle Esc themselves via stopPropagation / preventDefault (popovers,
+// menus, search). Otherwise Esc first blurs a focused text field, then hides.
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !e.defaultPrevented) {
-    e.preventDefault()
-    emit('back')
-  }
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
+  e.preventDefault()
+  const field = [e.target, document.activeElement].find(
+    (el): el is HTMLElement => el instanceof Element && isEditable(el),
+  )
+  if (field) field.blur()
+  else emit('hide')
 }
 onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
@@ -38,9 +49,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   <div class="tf glass">
     <header class="tb" data-tauri-drag-region>
       <span class="crumb" data-tauri-drag-region>
-        <button class="btn gh sm" type="button" @click="emit('back')">
-          ← Toolbelt <kbd>Esc</kbd>
-        </button>
+        <button class="btn gh sm" type="button" @click="emit('back')">← Toolbelt</button>
         <span class="sep" data-tauri-drag-region>/</span>
         <span class="tile sm" data-tauri-drag-region>{{ icon }}</span>
         <span class="nm" data-tauri-drag-region>{{ plugin.manifest.name }}</span>

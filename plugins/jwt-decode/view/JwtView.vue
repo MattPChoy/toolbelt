@@ -470,7 +470,7 @@ function moveSelection(d: number) {
   )
 }
 
-// Captured on window so Esc/shortcuts are seen before the host frame's Esc→back handler.
+// Captured on window so Esc/shortcuts are seen before the host frame's Esc handler.
 function onKey(e: KeyboardEvent) {
   if (e.isComposing) return
   const mod = e.metaKey || e.ctrlKey
@@ -488,7 +488,7 @@ function onKey(e: KeyboardEvent) {
       stop(e)
       return
     }
-    return // bubble: the frame goes back to the bar
+    return // nothing of ours is open: let it bubble so the frame blurs a field or hides
   }
   if (mod && k === 'k') {
     stop(e)
