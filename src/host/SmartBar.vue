@@ -227,7 +227,7 @@ defineExpose({ reset, focus, refreshSuggestions })
         aria-autocomplete="list"
         :aria-expanded="open"
         :aria-activedescendant="activeId"
-        placeholder="Paste a token, type math or JS…"
+        placeholder="Paste a JWT to decode…"
         autofocus
         spellcheck="false"
         autocomplete="off"
@@ -290,9 +290,7 @@ defineExpose({ reset, focus, refreshSuggestions })
 
     <div v-else-if="showEmpty" class="sbn0" role="status">
       <div class="sbn0t">No tool matches “{{ query.trim() }}”.</div>
-      <div class="tp">
-        Try: a JWT · <span class="mono">12*7</span> · <span class="mono">[1,2].map(…)</span>
-      </div>
+      <div class="tp">Try pasting a JWT, a Bearer header or a curl command.</div>
     </div>
 
     <div v-if="rows.length" class="sbh" data-tauri-drag-region>
