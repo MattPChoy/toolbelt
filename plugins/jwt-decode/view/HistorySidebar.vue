@@ -534,7 +534,8 @@ defineExpose({
   gap: var(--space-0_5);
   padding: var(--space-0_5);
   border-radius: var(--radius-sm);
-  background: var(--white-a08);
+  /* Solid, not a tint: the box sits on top of the row's text. */
+  background: var(--hover);
   border: 1px solid var(--border-strong);
   box-shadow: 0 2px 8px var(--black-a40);
   opacity: 0;
@@ -554,6 +555,11 @@ defineExpose({
 }
 .ra .btn:hover {
   background: var(--white-a08);
+}
+.ra .pin {
+  width: 12px;
+  height: 12px;
+  color: var(--text-2);
 }
 .ra .del {
   color: var(--tone-danger);
