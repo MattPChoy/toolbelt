@@ -8,6 +8,7 @@ import {
   describeTimes,
   expiryStatus,
   extractTokens,
+  formatLocal,
   fingerprint,
   identicon,
   keyKindFor,
@@ -59,7 +60,10 @@ describe('decode', () => {
 describe('claims', () => {
   it('describes times', () => {
     const t = describeTimes(decodeJwt(SAMPLE).payload, NOW)
-    expect(t.iat?.human).toBe('Mon 8 Dec 2025, 08:00 UTC')
+    expect(t.iat?.human).toBe(formatLocal(1765180800))
+    expect(describeTimes(decodeJwt(SAMPLE).payload, NOW, 'UTC').iat?.human).toBe(
+      'Mon 8 Dec 2025, 08:00 UTC',
+    )
     expect(t.iat?.relative).toBe('46 min ago')
     expect(t.exp?.relative).toBe('in 14 min')
     expect(t.nbf).toBeUndefined()
@@ -76,7 +80,7 @@ describe('claims', () => {
       label: 'expired 2d ago',
     })
     expect(expiryStatus({}, NOW).state).toBe('no-exp')
-    expect(expiryStatus({ nbf: 1765184400, exp: 1765190000 }, NOW).label).toBe(
+    expect(expiryStatus({ nbf: 1765184400, exp: 1765190000 }, NOW, 'UTC').label).toBe(
       'not valid until Mon 8 Dec 2025, 09:00 UTC',
     )
     expect(describeTimes({ iat: 1765180800 }, NOW + 3 * 86400_000).iat?.relative).toBe('3 days ago')
@@ -315,7 +319,9 @@ describe('millisecond timestamps', () => {
     expect(toEpochSeconds(1796770805000)).toBe(1796770805)
     expect(toEpochSeconds(-5)).toBeUndefined()
     const now = 1796770805000 - 60_000
-    expect(describeTimes({ nbf: 1796770805000 }, now).nbf?.human).toBe('Tue 8 Dec 2026, 23:00 UTC')
+    expect(describeTimes({ nbf: 1796770805000 }, now, 'UTC').nbf?.human).toBe(
+      'Tue 8 Dec 2026, 23:00 UTC',
+    )
     expect(expiryStatus({ nbf: 1765180800000, exp: 1796770805000 }, now).state).toBe('valid')
   })
 })

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import type { HostApi } from '@toolbelt/api'
 import JwtView from './view/JwtView.vue'
-import { base64UrlEncode } from './core'
+import { base64UrlEncode, formatLocal, formatLocalIso } from './core'
 
 const SAMPLE =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzhmMmExYyIsIm5hbWUiOiJBZGEgTG92ZWxhY2UiLCJlbWFpbCI6ImFkYUBleGFtcGxlLmNvbSIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLmNvbSIsImF1ZCI6InRvb2xiZWx0LWRlbW8iLCJyb2xlcyI6WyJhZG1pbiIsImRldiJdLCJpYXQiOjE3NjUxODA4MDAsImV4cCI6MTc2NTE4NDQwMH0.8qwiWsL6jm8kXwkstGk8TGFw_E7P_xHjeQ36Jqgy6uo'
@@ -174,9 +174,15 @@ describe('ISO date pills', () => {
   it('renders the ISO date next to exp', async () => {
     const { w } = await mountView({ token: mk(payload) })
     const pills = payloadCard(w).findAll('.dp')
-    expect(pills.map((p) => p.text())).toEqual(['2026-12-08T23:00:05Z', '2026-12-08T22:00:05Z'])
-    expect(pills[0]!.attributes('title')).toContain('UTC')
-    expect(payloadCard(w).find('pre').text()).toContain('"exp": 1796770805,2026-12-08T23:00:05Z')
+    expect(pills.map((p) => p.text())).toEqual([
+      formatLocalIso(1796770805),
+      formatLocalIso(1796767205),
+    ])
+    expect(pills[0]!.attributes('title')).toContain(formatLocal(1796770805))
+    expect(pills[0]!.attributes('title')).toContain('Tue 8 Dec 2026, 23:00 UTC')
+    expect(payloadCard(w).find('pre').text()).toContain(
+      `"exp": 1796770805,${formatLocalIso(1796770805)}`,
+    )
     w.unmount()
   })
   it('adds no pill on non-date keys or the header card', async () => {
@@ -199,7 +205,7 @@ describe('ISO date pills', () => {
   })
   it('converts millisecond values', async () => {
     const { w } = await mountView({ token: mk({ exp: 1796770805000 }) })
-    expect(payloadCard(w).find('.dp').text()).toBe('2026-12-08T23:00:05Z')
+    expect(payloadCard(w).find('.dp').text()).toBe(formatLocalIso(1796770805))
     w.unmount()
   })
   it('shows no pill for absurd values', async () => {

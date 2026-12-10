@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { expiryStatus, formatUtc, relativeTime, toEpochSeconds } from '../core'
+import {
+  expiryStatus,
+  formatLocal,
+  formatLocalIso,
+  formatUtc,
+  relativeTime,
+  toEpochSeconds,
+} from '../core'
 
 const props = defineProps<{
   title: string
@@ -23,11 +30,16 @@ const DATE_KEYS = new Set(['exp', 'nbf', 'iat', 'auth_time'])
 function pillFor(key: string, raw: number): Seg | undefined {
   const sec = toEpochSeconds(raw)
   if (sec === undefined) return undefined
-  const iso = new Date(sec * 1000).toISOString().replace('.000Z', 'Z')
+  const iso = formatLocalIso(sec)
   const now = Date.now()
   const tone =
     key === 'exp' ? (expiryStatus({ exp: sec }, now).state === 'expired' ? 'bad' : 'ok') : undefined
-  return { k: 'p', t: iso, tone, tip: `${formatUtc(sec)} (${relativeTime(sec, now)})` }
+  return {
+    k: 'p',
+    t: iso,
+    tone,
+    tip: `${formatLocal(sec)} · ${formatUtc(sec)} (${relativeTime(sec, now)})`,
+  }
 }
 const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g
 

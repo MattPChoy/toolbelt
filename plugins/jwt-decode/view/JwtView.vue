@@ -9,8 +9,10 @@ import {
   describeTimes,
   expiryStatus,
   extractTokens,
+  formatUtc,
   keyKindFor,
   relativeTime,
+  toEpochSeconds,
   verifySignature,
   type ExtractedToken,
   type VerifyResult,
@@ -135,6 +137,11 @@ const sigNote = computed(() => {
 const decodedAgo = computed(() =>
   selectedEntry.value ? relativeTime(selectedEntry.value.decodedAt / 1000, now.value) : null,
 )
+
+function utcTitle(raw: number) {
+  const sec = toEpochSeconds(raw)
+  return sec === undefined ? undefined : formatUtc(sec)
+}
 
 const claimRows = computed(() =>
   (['iat', 'nbf', 'exp'] as const).map((k) => {
@@ -829,7 +836,7 @@ onBeforeUnmount(() => {
               <tr>
                 <th>Claim</th>
                 <th>Raw</th>
-                <th>Human time (UTC)</th>
+                <th>Local time</th>
                 <th>Relative</th>
               </tr>
             </thead>
@@ -837,7 +844,13 @@ onBeforeUnmount(() => {
               <tr v-for="r in claimRows" :key="r.k" :class="{ hl: r.hl }">
                 <td>{{ r.k }}</td>
                 <td class="mono tnum" :class="{ none: !r.t }">{{ r.t ? r.t.raw : '-' }}</td>
-                <td class="tnum" :class="{ none: !r.t }">{{ r.t ? r.t.human : 'not set' }}</td>
+                <td
+                  class="tnum"
+                  :class="{ none: !r.t }"
+                  :title="r.t ? utcTitle(r.t.raw) : undefined"
+                >
+                  {{ r.t ? r.t.human : 'not set' }}
+                </td>
                 <td class="tnum" :class="[r.tone, { none: !r.t }]">
                   {{ r.t ? r.t.relative : '-' }}
                 </td>
