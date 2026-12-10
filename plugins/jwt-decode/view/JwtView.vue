@@ -491,7 +491,7 @@ function onKey(e: KeyboardEvent) {
       stop(e)
       return
     }
-    if (sidebar.value?.closeMenu()) {
+    if (sidebar.value?.closeConfirm()) {
       stop(e)
       return
     }

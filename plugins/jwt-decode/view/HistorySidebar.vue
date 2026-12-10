@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { expiryStatus, fingerprint, type ExpiryState } from '../core'
 import { entryInfo, type HistoryEntry, type HistoryGroup } from '../history'
 import Identicon from './Identicon.vue'
@@ -26,9 +26,9 @@ const emit = defineEmits<{
 }>()
 
 const search = ref<HTMLInputElement>()
-const menuEl = ref<HTMLElement>()
-const menuBtn = ref<HTMLElement>()
-const menuOpen = ref(false)
+const confirmEl = ref<HTMLElement>()
+const clearBtn = ref<HTMLElement>()
+const cancelBtn = ref<HTMLElement>()
 const confirming = ref(false)
 
 const FILTERS: { id: StatusFilter; label: string }[] = [
@@ -57,21 +57,30 @@ function meta(e: HistoryEntry) {
   }
 }
 
-function closeMenu(): boolean {
-  if (!menuOpen.value) return false
-  menuOpen.value = false
+function closeConfirm(): boolean {
+  if (!confirming.value) return false
   confirming.value = false
   return true
 }
-function toggleMenu() {
-  if (menuOpen.value) closeMenu()
-  else menuOpen.value = true
+/** Close and hand focus back to the button. True when it closed something. */
+function cancelConfirm(): boolean {
+  if (!closeConfirm()) return false
+  clearBtn.value?.focus()
+  return true
+}
+function toggleConfirm() {
+  if (confirming.value) {
+    closeConfirm()
+    return
+  }
+  confirming.value = true
+  void nextTick(() => cancelBtn.value?.focus())
 }
 function onDocDown(e: PointerEvent) {
-  if (!menuOpen.value) return
+  if (!confirming.value) return
   const t = e.target as Node
-  if (menuEl.value?.contains(t) || menuBtn.value?.contains(t)) return
-  closeMenu()
+  if (confirmEl.value?.contains(t) || clearBtn.value?.contains(t)) return
+  closeConfirm()
 }
 function onSearchEsc(e: KeyboardEvent) {
   if (props.query) {
@@ -82,12 +91,16 @@ function onSearchEsc(e: KeyboardEvent) {
 }
 function doClear() {
   emit('clear')
-  closeMenu()
+  closeConfirm()
 }
 
 onMounted(() => document.addEventListener('pointerdown', onDocDown, true))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown, true))
-defineExpose({ closeMenu, focusSearch: () => search.value?.focus(), searchEl: search })
+defineExpose({
+  closeConfirm: cancelConfirm,
+  focusSearch: () => search.value?.focus(),
+  searchEl: search,
+})
 </script>
 
 <template>
@@ -240,53 +253,32 @@ defineExpose({ closeMenu, focusSearch: () => search.value?.focus(), searchEl: se
     <div class="sf">
       <span class="lk"><span class="lkg" />Stored locally</span>
       <button
-        ref="menuBtn"
-        class="btn gh ic sm"
+        ref="clearBtn"
+        class="btn gh sm clr"
         type="button"
-        title="More: Clear history, Settings"
-        aria-haspopup="menu"
-        :aria-expanded="menuOpen"
-        @click="toggleMenu"
+        :disabled="!total"
+        aria-haspopup="dialog"
+        :aria-expanded="confirming"
+        @click="toggleConfirm"
       >
-        …
+        Clear history…
       </button>
-      <div v-if="menuOpen" ref="menuEl" class="menu glass-menu" role="menu">
-        <template v-if="!confirming">
-          <div class="sublbl">Filter</div>
-          <button
-            v-for="f in FILTERS"
-            :key="f.id"
-            class="mi"
-            type="button"
-            role="menuitemradio"
-            :aria-checked="filter === f.id"
-            @click="emit('update:filter', f.id)"
-          >
-            <span class="ck">{{ filter === f.id ? '✓' : '' }}</span>{{ f.label }}
+      <div
+        v-if="confirming"
+        ref="confirmEl"
+        class="pover glass-menu"
+        role="alertdialog"
+        aria-label="Confirm clear history"
+      >
+        <p>
+          Delete all {{ total }} saved {{ total === 1 ? 'token' : 'tokens' }}? This cannot be
+          undone.
+        </p>
+        <div class="cb">
+          <button ref="cancelBtn" class="btn sm" type="button" @click="cancelConfirm">
+            Cancel
           </button>
-          <hr />
-          <button
-            class="mi d"
-            type="button"
-            role="menuitem"
-            :disabled="!total"
-            @click="confirming = true"
-          >
-            Clear history…
-          </button>
-          <button class="mi" type="button" role="menuitem" disabled>
-            Settings<span class="soon">coming soon</span>
-          </button>
-        </template>
-        <div v-else class="confirm" role="alertdialog" aria-label="Confirm clear history">
-          <p>
-            Delete all {{ total }} saved {{ total === 1 ? 'token' : 'tokens' }}? This cannot be
-            undone.
-          </p>
-          <div class="cb">
-            <button class="btn sm" type="button" @click="confirming = false">Cancel</button>
-            <button class="btn sm dng" type="button" @click="doClear">Delete all</button>
-          </div>
+          <button class="btn sm dng" type="button" @click="doClear">Delete all</button>
         </div>
       </div>
     </div>
@@ -579,6 +571,8 @@ defineExpose({ closeMenu, focusSearch: () => search.value?.focus(), searchEl: se
   position: relative;
 }
 .lk {
+  min-width: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -603,75 +597,22 @@ defineExpose({ closeMenu, focusSearch: () => search.value?.focus(), searchEl: se
   border-bottom: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
-.sf .btn.ic {
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-  font-size: var(--font-lg);
+.clr {
+  flex: none;
 }
-.menu {
+.pover {
   position: absolute;
   left: 8px;
   right: 8px;
   bottom: 40px;
   border-radius: var(--radius-lg);
-  padding: var(--space-0_5);
   z-index: 4;
   font-size: var(--font-sm);
   color: var(--text-1);
+  padding: var(--space-1);
   animation: pop 120ms ease-out;
 }
-.mi {
-  width: 100%;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-1);
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--text-1);
-  text-align: left;
-  cursor: pointer;
-  font-size: var(--font-sm);
-  transition: background var(--ease);
-}
-.mi:hover:not(:disabled) {
-  background: var(--white-a08);
-}
-.mi:disabled {
-  color: var(--text-3);
-  cursor: default;
-}
-.mi.d:not(:disabled) {
-  color: var(--tone-danger);
-}
-.ck {
-  width: 10px;
-  color: var(--accent-hover);
-}
-.soon {
-  margin-left: auto;
-  font-size: var(--font-2xs);
-  color: var(--text-3);
-}
-.sublbl {
-  padding: var(--space-0_5) var(--space-1) var(--space-0_5);
-  font-size: var(--font-xs);
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: var(--space-0_5) 0;
-}
-.confirm {
-  padding: var(--space-1);
-}
-.confirm p {
+.pover p {
   margin: 0 0 var(--space-1);
   line-height: 1.4;
   color: var(--text-1);
