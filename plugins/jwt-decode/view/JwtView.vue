@@ -128,6 +128,10 @@ const statusPill = computed(() => {
       return { cls: 'p-n', text: 'No expiry' }
   }
 })
+const sigNote = computed(() => {
+  if (!decoded.value || decoded.value.alg === 'none') return null
+  return verifyResult.value?.ok === true ? 'Signature verified' : 'Signature not checked'
+})
 const decodedAgo = computed(() =>
   selectedEntry.value ? relativeTime(selectedEntry.value.decodedAt / 1000, now.value) : null,
 )
@@ -702,15 +706,15 @@ onBeforeUnmount(() => {
           <span v-if="errorInfo" class="pill p-r">Can't decode</span>
           <template v-else-if="statusPill">
             <span class="pill" :class="statusPill.cls">{{ statusPill.text }}</span>
-            <span
-              v-if="decoded && decoded.alg !== 'none' && verifyResult?.ok !== true"
-              class="pill p-a nd"
-              >Signed · not verified</span
-            >
-            <span v-if="decodedAgo" class="muted">Decoded {{ decodedAgo }} · saved to history</span>
+            <span v-if="sigNote || decodedAgo" class="sq">
+              <span v-if="sigNote" :class="{ ok: verifyResult?.ok === true }">{{ sigNote }}</span>
+              <span v-if="decodedAgo">
+                <span v-if="sigNote" aria-hidden="true"> · </span>Decoded {{ decodedAgo }}
+              </span>
+            </span>
           </template>
           <span class="flex" />
-          <template v-if="decoded">
+          <span v-if="decoded" class="sact">
             <button class="btn sm" type="button" @click="copyToken">
               <svg
                 width="13"
@@ -739,7 +743,7 @@ onBeforeUnmount(() => {
                 ><kbd>K</kbd></span
               >
             </button>
-          </template>
+          </span>
         </div>
 
         <!-- Encoded token -->
@@ -1100,6 +1104,34 @@ onBeforeUnmount(() => {
   gap: var(--space-1);
   align-items: center;
   min-height: 32px;
+}
+/* One line tall and wrapping: the "Decoded" part drops whole when space is tight;
+   the first part only ellipsises once it is alone and still too wide. */
+.sq {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  column-gap: var(--space-0_5);
+  min-width: 0;
+  max-height: var(--space-2);
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  line-height: var(--space-2);
+}
+.sq > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sq .ok {
+  color: var(--tone-ok);
+}
+.sact {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
 }
 .pill.nd::before {
   display: none;

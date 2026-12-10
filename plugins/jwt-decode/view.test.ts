@@ -51,6 +51,8 @@ describe('signature card', () => {
     await w.find('button.pri').trigger('click')
     await settle()
     expect(w.text()).toContain('Signature verified')
+    expect(w.find('.status').text()).toContain('Signature verified')
+    expect(w.find('.status').text()).not.toContain('Signature not checked')
     expect(errors).toEqual([])
     w.unmount()
   })
@@ -89,6 +91,28 @@ describe('signature card', () => {
       '',
     )
     m2.w.unmount()
+  })
+})
+
+describe('status row', () => {
+  it('shows quiet "Signature not checked" for an unverified signed token', async () => {
+    const { w } = await mountView({ token: SAMPLE })
+    const status = w.find('.status')
+    expect(status.text()).toContain('Signature not checked')
+    expect(status.text()).not.toContain('Signature verified')
+    expect(status.text()).not.toContain('saved to history')
+    expect(status.text()).toMatch(/Signature not checked · Decoded /)
+    expect(status.findAll('.pill')).toHaveLength(1)
+    expect(status.find('.p-a').exists()).toBe(false)
+    w.unmount()
+  })
+  it('shows neither signature text for alg none', async () => {
+    const { w } = await mountView({ token: mk({ sub: 'x' }, 'none', '') })
+    const status = w.find('.status')
+    expect(status.text()).not.toContain('Signature')
+    expect(status.text()).toContain('Decoded')
+    expect(status.text()).not.toContain('·')
+    w.unmount()
   })
 })
 
