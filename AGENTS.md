@@ -5,9 +5,11 @@ Guidance for coding agents working in this repo.
 ## What this is
 
 Toolbelt is a Spotlight-style desktop bar of quick dev tools. A global hotkey
-(Alt+Space on Windows, Option+Space on macOS) shows the bar; the user types or
-pastes, the bar detects the right tool, and Enter opens it. Every tool is a
-plugin. The first plugin is JWT Decode.
+(Ctrl+Space on Windows, Option+Space on macOS; changeable in Settings, opened
+from the tray's "Settings…" or Ctrl+, / Cmd+,) shows the bar; the user types or
+pastes, the bar detects the right tool, and Enter opens it (a paste with one
+clear match opens by itself). Every tool is a plugin. The first plugin is JWT
+Decode.
 
 Stack: Tauri 2 (Rust shell) + Vue 3 + Vite + TypeScript 5.9, managed with bun.
 
@@ -41,7 +43,7 @@ bun run build        # typecheck + production frontend build
 Dev-only URL flags for the browser build: `?q=<text>` pre-fills the bar,
 `?open` runs the top match, `?seed` seeds sample history, `?noblur` uses solid
 surfaces, `?wallpaper` adds a bright backdrop, `?platform=windows` fakes the
-Windows styling.
+Windows styling, `?settings` opens the settings page.
 
 Rust can be compile-checked without a local toolchain:
 
